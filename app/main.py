@@ -18,6 +18,7 @@ def main():
         with open(".git/HEAD", "w") as f:
             f.write("ref: refs/heads/main\n")
         print("Initialized git directory")
+        
     elif command == "cat-file" and sys.argv[2] == "-p":
         file = sys.argv[3]
         filename = f".git/objects/{file[0:2]}/{file[2:]}"
@@ -47,7 +48,19 @@ def main():
             with open(new_path, "wb") as g:
                 g.write(out_data_compressed)
         print(hash)
-
+        
+    elif command == "ls-tree":
+        if sys.argv[2] != "--name-only":
+            raise RuntimeError(f"Unknown flag {sys.argv[2]}")
+        hash = sys.argv[3]
+        with open(f".git/objects/{hash[:2]}/{hash[2:]}", "rb") as f:
+            data = zlib.decompress(f.read())
+            _, tree_data = data.split(b"\x00", maxsplit=1)
+            while tree_data:
+                mode, tree_data = tree_data.split(b"\x00", maxsplit=1)
+                _, name = mode.split()
+                print(name.decode("utf-8"))
+                tree_data = tree_data[20:]
     else:
         raise RuntimeError(f"Unknown command #{command}")
 
